@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useMemo, useState } from "react";
@@ -23,6 +24,29 @@ const MPESA_RECEIVER = "SHANKUU SALOON";
 const WHATSAPP_NUMBER = "255627528159";
 const WHATSAPP_DISPLAY_NUMBER = "0627528159";
 
+const PRICE_ON_REQUEST = ["nails", "makeup"];
+
+function serviceLabel(name: string) {
+  if (name.toLowerCase().includes("lash installation")) {
+    return "Lashes Extension";
+  }
+  return name;
+}
+
+function displayPrice(service: Service) {
+  const name = service.name.toLowerCase();
+
+  if (name.includes("lash installation") || name.includes("lashes extension")) {
+    return 20000;
+  }
+
+  if (name.includes("wig installation")) {
+    return 30000;
+  }
+
+  return service.price_tzs;
+}
+
 export default function BookingForm({
   services,
   preferredService,
@@ -30,10 +54,14 @@ export default function BookingForm({
   services: Service[];
   preferredService: string;
 }) {
+  const visibleServices = services.filter(
+    (s) => !s.name.toLowerCase().includes("butterfly loc")
+  );
+
   const [serviceId, setServiceId] = useState(
-    services.some((s) => s.id === preferredService)
+    visibleServices.some((s) => s.id === preferredService)
       ? preferredService
-      : services[0]?.id || "custom"
+      : visibleServices[0]?.id || "price:nails"
   );
 
   const [customName, setCustomName] = useState("");
@@ -47,12 +75,23 @@ export default function BookingForm({
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
 
+  const isPriceAfterBooking = PRICE_ON_REQUEST.some(
+    (item) => serviceId === `price:${item}`
+  );
+
   const isCustom = serviceId === "custom";
+  const isSpecialRequest = isCustom || isPriceAfterBooking;
+
+  const specialServiceName = isPriceAfterBooking
+    ? serviceId.replace("price:", "").replace(/^./, (c) => c.toUpperCase())
+    : customName.trim();
 
   const service = useMemo(
-    () => services.find((s) => s.id === serviceId),
-    [services, serviceId]
+    () => visibleServices.find((s) => s.id === serviceId),
+    [visibleServices, serviceId]
   );
+
+  const fullPrice = service ? displayPrice(service) : 0;
 
   const minDate = new Date(
     Date.now() - new Date().getTimezoneOffset() * 60000
@@ -60,15 +99,13 @@ export default function BookingForm({
     .toISOString()
     .slice(0, 10);
 
-  const fullPrice = service?.price_tzs ?? 0;
-
   const whatsappMessage = [
     "SHANKUU SALON - UTHIBITISHO WA MALIPO",
     "",
     `Jina: ${name}`,
     `Simu: ${phone}`,
     `Booking reference: ${result?.booking_reference || "Haijatolewa"}`,
-    `Huduma: ${service?.name || "Haijatajwa"}`,
+    `Huduma: ${service ? serviceLabel(service.name) : "Haijatajwa"}`,
     `Tarehe: ${date}`,
     `Muda: ${time}`,
     `Kiasi kilicholipwa: ${tzs(fullPrice)}`,
@@ -89,11 +126,15 @@ export default function BookingForm({
 
     try {
       const payload = {
-        request_type: isCustom ? "custom" : "booking",
-        ...(isCustom
+        request_type: isSpecialRequest ? "custom" : "booking",
+        ...(isSpecialRequest
           ? {
-              custom_service_name: customName.trim(),
-              custom_service_details: customDetails.trim(),
+              custom_service_name: isPriceAfterBooking
+                ? specialServiceName
+                : customName.trim(),
+              custom_service_details: isPriceAfterBooking
+                ? "Price after booking. Salon to confirm the price."
+                : customDetails.trim(),
             }
           : { service_id: serviceId }),
         appointment_date: date,
@@ -187,7 +228,7 @@ export default function BookingForm({
               <p className="muted" style={{ marginBottom: 4 }}>
                 Service
               </p>
-              <strong>{service?.name}</strong>
+              <strong>{service ? serviceLabel(service.name) : ""}</strong>
 
               <div
                 style={{
@@ -216,10 +257,8 @@ export default function BookingForm({
               <h2 style={{ margin: "0 0 10px" }}>
                 {MPESA_PAY_NUMBER}
               </h2>
-
               <p style={{ marginBottom: 5 }}>Recipient name</p>
               <strong>{MPESA_RECEIVER}</strong>
-
               <p style={{ marginTop: 12, marginBottom: 0 }}>
                 Confirm the recipient name and amount on your M-Pesa screen
                 before completing the payment.
@@ -247,11 +286,9 @@ export default function BookingForm({
               <p style={{ margin: "0 0 6px" }}>
                 <strong>WhatsApp number</strong>
               </p>
-
               <h2 style={{ margin: "0 0 12px" }}>
                 {WHATSAPP_DISPLAY_NUMBER}
               </h2>
-
               <a
                 href={whatsappUrl}
                 target="_blank"
@@ -316,11 +353,14 @@ export default function BookingForm({
             onChange={(e) => setServiceId(e.target.value)}
             required
           >
-            {services.map((s) => (
+            {visibleServices.map((s) => (
               <option value={s.id} key={s.id}>
-                {s.name} — {tzs(s.price_tzs)}
+                {serviceLabel(s.name)} — {tzs(displayPrice(s))}
               </option>
             ))}
+
+            <option value="price:nails">Nails — Price after booking</option>
+            <option value="price:makeup">Makeup — Price after booking</option>
             <option value="custom">
               Other service — price to be confirmed
             </option>
@@ -361,6 +401,14 @@ export default function BookingForm({
               agreed.
             </p>
           </>
+        )}
+
+        {isPriceAfterBooking && (
+          <p className="small">
+            The salon will confirm the price of this service after receiving
+            your booking request. Please wait for price confirmation before
+            making payment.
+          </p>
         )}
 
         <div className="two-col">
@@ -464,16 +512,18 @@ export default function BookingForm({
         </p>
 
         <h2>
-          {isCustom
-            ? customName || "Other service"
-            : service?.name || "Choose a service"}
+          {isPriceAfterBooking
+            ? specialServiceName
+            : isCustom
+              ? customName || "Other service"
+              : service
+                ? serviceLabel(service.name)
+                : "Choose a service"}
         </h2>
 
-        {isCustom ? (
+        {isSpecialRequest ? (
           <>
-            <p className="muted">
-              Price: to be confirmed by Shankuu Salon.
-            </p>
+            <p className="muted">Price after booking.</p>
             <p className="small">
               The salon will confirm the final price before payment.
             </p>
@@ -505,7 +555,7 @@ export default function BookingForm({
             >
               <span>Total service price (100%)</span>
               <strong className="price">
-                {service ? tzs(service.price_tzs) : "—"}
+                {service ? tzs(fullPrice) : "—"}
               </strong>
             </div>
 

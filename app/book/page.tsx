@@ -66,7 +66,10 @@ export default async function BookPage({
       </section>
 
       <footer className="footer">
-        Shankuu Salon · Dodoma, Tanzania
+        <p>Shankuu Salon · Dodoma Makulu</p>
+        <p>
+          Bolt / Uber destination: <strong>Shankuu saloon HQ</strong>
+        </p>
       </footer>
     </main>
   );
