@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { tzs } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 type Service = {
   id: string;
@@ -11,108 +12,35 @@ type Service = {
   description: string | null;
   price_tzs: number;
   duration_minutes: number;
+  sort_order: number;
 };
 
 export default async function Home() {
   let services: Service[] = [];
+  let loadError = false;
 
   try {
     const supabase = await createClient();
 
     const result = await supabase
       .from("services")
-      .select("id,name,description,price_tzs,duration_minutes")
+      .select(
+        "id,name,description,price_tzs,duration_minutes,sort_order"
+      )
       .eq("active", true)
-      .order("sort_order");
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
 
-    if (!result.error && result.data) {
-      services = result.data;
+    if (result.error) {
+      console.error("SALON SERVICES ERROR:", result.error);
+      loadError = true;
+    } else {
+      services = result.data || [];
     }
   } catch (error) {
     console.error("Could not load salon services:", error);
+    loadError = true;
   }
-
-  const fallback: Service[] = [
-    {
-      id: "knotless",
-      name: "Knotless Braids",
-      description: "Neat, lightweight braids tailored to your style.",
-      price_tzs: 30000,
-      duration_minutes: 240,
-    },
-    {
-      id: "box",
-      name: "Box Braids",
-      description: "Classic braids with your preferred length and finish.",
-      price_tzs: 25000,
-      duration_minutes: 210,
-    },
-    {
-      id: "cornrows",
-      name: "Cornrows",
-      description: "Clean lines and a style that fits your look.",
-      price_tzs: 15000,
-      duration_minutes: 90,
-    },
-    {
-      id: "lashes",
-      name: "Lash Installation",
-      description: "Complete your look with a lash service.",
-      price_tzs: 15000,
-      duration_minutes: 60,
-    },
-    {
-      id: "wig",
-      name: "Wig Installation",
-      description: "A polished install for your next look.",
-      price_tzs: 20000,
-      duration_minutes: 90,
-    },
-  ];
-
-  const sourceServices = services.length ? services : fallback;
-
-  const list = [
-    ...sourceServices
-      .filter(
-        (service) =>
-          !service.name.toLowerCase().includes("butterfly loc")
-      )
-      .map((service) => {
-        const name = service.name.toLowerCase();
-
-        if (name.includes("lash installation") || name.includes("lashes extension")) {
-          return {
-            ...service,
-            name: "Lashes Extension",
-            price_tzs: 20000,
-          };
-        }
-
-        if (name.includes("wig installation")) {
-          return {
-            ...service,
-            price_tzs: 30000,
-          };
-        }
-
-        return service;
-      }),
-    {
-      id: "nails",
-      name: "Nails",
-      description: "Beautiful nail services to complete your look.",
-      price_tzs: null,
-      duration_minutes: null,
-    },
-    {
-      id: "makeup",
-      name: "Makeup",
-      description: "Professional makeup for your special look.",
-      price_tzs: null,
-      duration_minutes: null,
-    },
-  ];
 
   return (
     <main className="wrap">
@@ -131,7 +59,9 @@ export default async function Home() {
 
       <section className="hero">
         <div>
-          <div className="eyebrow">Hair · Braids · Lashes · Dodoma</div>
+          <div className="eyebrow">
+            Hair · Braids · Lashes · Dodoma
+          </div>
 
           <h1>
             Your beauty,
@@ -167,46 +97,68 @@ export default async function Home() {
         <h2>Find your next look</h2>
 
         <p className="muted">
-          Starting prices shown below. Final pricing may vary by length,
-          thickness and style.
+          Starting prices shown below. Final pricing may vary by
+          length, thickness and style.
         </p>
 
-        <div className="grid">
-          {list.map((service, i) => (
-            <article className="card" key={service.id}>
-              <div className="service-icon">
-                {["✦", "〰", "✧", "♧", "◉", "◇"][i % 6]}
-              </div>
+        {loadError ? (
+          <p className="muted">
+            We could not load our services right now.
+            Please refresh the page or contact the salon.
+          </p>
+        ) : services.length === 0 ? (
+          <p className="muted">
+            No active services are currently available.
+          </p>
+        ) : (
+          <div className="grid">
+            {services.map((service, i) => {
+              const priceAfterBooking =
+                service.name.toLowerCase() === "nails" ||
+                service.name.toLowerCase() === "makeup" ||
+                service.price_tzs === 0;
 
-              <h3>{service.name}</h3>
+              return (
+                <article className="card" key={service.id}>
+                  <div className="service-icon">
+                    {["✦", "〰", "✧", "♧", "◉", "◇"][i % 6]}
+                  </div>
 
-              <p className="muted">
-                {service.description ||
-                  "Ask us about available styles and options."}
-              </p>
+                  <h3>{service.name}</h3>
 
-              <div className="price">
-                {service.price_tzs === null
-                  ? "Price after booking"
-                  : tzs(service.price_tzs)}
-              </div>
+                  <p className="muted">
+                    {service.description ||
+                      "Ask us about available styles and options."}
+                  </p>
 
-              <p className="small">
-                {service.duration_minutes === null
-                  ? "Duration confirmed after booking"
-                  : `Approx. ${Math.round(
-                      (service.duration_minutes / 60) * 10
-                    ) / 10} hours`}
-              </p>
+                  <div className="price">
+                    {priceAfterBooking
+                      ? "Price after booking"
+                      : tzs(service.price_tzs)}
+                  </div>
 
-              <Link
-                href={`/book?service=${encodeURIComponent(service.id)}`}
-              >
-                Book this service →
-              </Link>
-            </article>
-          ))}
-        </div>
+                  <p className="small">
+                    {priceAfterBooking
+                      ? "Duration confirmed after booking"
+                      : `Approx. ${
+                          Math.round(
+                            (service.duration_minutes / 60) * 10
+                          ) / 10
+                        } hours`}
+                  </p>
+
+                  <Link
+                    href={`/book?service=${encodeURIComponent(
+                      service.id
+                    )}`}
+                  >
+                    Book this service →
+                  </Link>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section
