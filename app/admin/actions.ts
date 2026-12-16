@@ -126,10 +126,10 @@ export async function uploadServiceImage(formData: FormData) {
     throw new Error("Tumia picha ya JPG, PNG au WEBP.");
   }
 
-  const maxSize = 5 * 1024 * 1024;
+  const maxSize = 50 * 1024 * 1024;
 
   if (file.size > maxSize) {
-    throw new Error("Picha isiwe kubwa kuliko MB 5.");
+    throw new Error("Picha isiwe kubwa kuliko MB 50.");
   }
 
   const { data: service, error: serviceError } = await supabase
