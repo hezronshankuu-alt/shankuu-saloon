@@ -41,17 +41,16 @@ export default async function AdminPage() {
     );
 
   const [
-    { data: bookings },
+    { data: bookings, error: bookingsError },
     { data: serviceRequests, error: requestsError },
     { data: services, error: servicesError },
   ] = await Promise.all([
     supabase
       .from("bookings")
       .select(
-        "id,booking_reference,customer_name,customer_phone,appointment_date,start_time,end_time,status,price_tzs,deposit_due_tzs,deposit_paid_tzs,notes,services(name)"
+        "id,booking_reference,customer_name,customer_phone,appointment_date,start_time,end_time,status,price_tzs,deposit_due_tzs,deposit_paid_tzs,notes,created_at,services(name)"
       )
-      .order("appointment_date", { ascending: true })
-      .order("start_time", { ascending: true })
+      .order("created_at", { ascending: false })
       .limit(100),
 
     supabase
@@ -92,7 +91,7 @@ export default async function AdminPage() {
               SHANKUU <span>SALON</span>
             </a>
             <div className="small" style={{ color: "#d7ccbb" }}>
-              Owner dashboard ┬╖ Dodoma
+              Owner dashboard · Dodoma
             </div>
           </div>
           <form action={signOut}>
@@ -114,7 +113,7 @@ export default async function AdminPage() {
 
         <div className="stats">
           <div className="card stat">
-            <span className="muted">Bookings shown</span>
+            <span className="muted">Recent bookings shown (max 100)</span>
             <strong>{list.length}</strong>
           </div>
           <div className="card stat">
@@ -135,7 +134,7 @@ export default async function AdminPage() {
           </div>
           <div className="card stat">
             <span className="muted">Opening hours</span>
-            <strong style={{ fontSize: 18 }}>09:00ΓÇô18:00</strong>
+            <strong style={{ fontSize: 18 }}>09:00–18:00</strong>
           </div>
         </div>
 
@@ -389,7 +388,7 @@ export default async function AdminPage() {
                     <td>
                       {b.appointment_date}
                       <br />
-                      {String(b.start_time).slice(0, 5)}ΓÇô
+                      {String(b.start_time).slice(0, 5)}–
                       {String(b.end_time).slice(0, 5)}
                     </td>
                     <td>
@@ -401,9 +400,9 @@ export default async function AdminPage() {
                       {tzs(b.price_tzs)}
                       <br />
                       <span className="small">
-                        Deposit target: {tzs(b.deposit_due_tzs)}
+                        50% deposit due: {tzs(b.deposit_due_tzs)}
                         <br />
-                        Recorded: {tzs(b.deposit_paid_tzs)}
+                        Deposit recorded: {tzs(b.deposit_paid_tzs)}
                       </span>
                       {Number(b.deposit_paid_tzs) <
                         Number(b.deposit_due_tzs) && (
