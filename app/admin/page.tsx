@@ -110,6 +110,11 @@ export default async function AdminPage() {
         <p className="muted">
           Manage appointments, custom service requests, deposits and service photos.
         </p>
+        {bookingsError && (
+          <div className="empty" role="alert">
+            Could not load bookings. Refresh the page and check the bookings table permissions.
+          </div>
+        )}
 
         <div className="stats">
           <div className="card stat">
