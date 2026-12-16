@@ -23,7 +23,7 @@ export default async function BookPage({
 
     const { data, error } = await supabase
       .from("services")
-      .select("id,name,price_tzs,duration_minutes")
+      .select("id,name,price_tzs,duration_minutes,image_url")
       .eq("active", true)
       .order("sort_order");
 

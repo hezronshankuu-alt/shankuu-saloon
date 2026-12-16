@@ -9,6 +9,7 @@ type Service = {
   name: string;
   price_tzs: number;
   duration_minutes: number;
+  image_url?: string | null;
 };
 
 type Result = {
@@ -367,7 +368,23 @@ export default function BookingForm({
           </select>
         </div>
 
-        {isCustom && (
+        {service?.image_url && (
+  <div style={{ marginTop: 12 }}>
+    <img
+      src={service.image_url}
+      alt={serviceLabel(service.name)}
+      style={{
+        display: "block",
+        width: "100%",
+        maxHeight: 320,
+        objectFit: "contain",
+        borderRadius: 10,
+        background: "#f8f1e5",
+      }}
+    />
+  </div>
+)}
+{isCustom && (
           <>
             <div className="field">
               <label htmlFor="customName">Name of requested service</label>
@@ -511,7 +528,22 @@ export default function BookingForm({
           Booking summary
         </p>
 
-        <h2>
+        {service?.image_url && (
+  <img
+    src={service.image_url}
+    alt={serviceLabel(service.name)}
+    style={{
+      display: "block",
+      width: "100%",
+      maxHeight: 260,
+      objectFit: "contain",
+      borderRadius: 10,
+      marginBottom: 14,
+      background: "#f8f1e5",
+    }}
+  />
+)}
+<h2>
           {isPriceAfterBooking
             ? specialServiceName
             : isCustom

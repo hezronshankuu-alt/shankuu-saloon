@@ -1,13 +1,12 @@
-
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { tzs } from "@/lib/format";
+import ServiceImageUpload from "./service-image-upload";
 import {
   recordDeposit,
   signOut,
   updateBookingStatus,
   updateServiceRequest,
-  uploadServiceImage,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -93,7 +92,7 @@ export default async function AdminPage() {
               SHANKUU <span>SALON</span>
             </a>
             <div className="small" style={{ color: "#d7ccbb" }}>
-              Owner dashboard · Dodoma
+              Owner dashboard ┬╖ Dodoma
             </div>
           </div>
           <form action={signOut}>
@@ -136,7 +135,7 @@ export default async function AdminPage() {
           </div>
           <div className="card stat">
             <span className="muted">Opening hours</span>
-            <strong style={{ fontSize: 18 }}>09:00–18:00</strong>
+            <strong style={{ fontSize: 18 }}>09:00ΓÇô18:00</strong>
           </div>
         </div>
 
@@ -144,7 +143,7 @@ export default async function AdminPage() {
           <h2>Manage Service Photos</h2>
           <p className="small">
             Choose a photo from your computer for each salon service.
-            Use JPG, PNG or WEBP images up to 5 MB.
+            Use JPG, PNG or WEBP images up to 50 MB. Original image dimensions and quality are preserved.
           </p>
 
           {servicesError ? (
@@ -207,35 +206,7 @@ export default async function AdminPage() {
                     {tzs(service.price_tzs)}
                   </p>
 
-                  <form
-                    action={uploadServiceImage}
-                    encType="multipart/form-data"
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 10,
-                    }}
-                  >
-                    <input
-                      type="hidden"
-                      name="service_id"
-                      value={service.id}
-                    />
-                    <label className="small" htmlFor={`image-${service.id}`}>
-                      Choose photo from your computer
-                    </label>
-                    <input
-                      id={`image-${service.id}`}
-                      type="file"
-                      name="image"
-                      accept="image/jpeg,image/png,image/webp"
-                      required
-                      style={{ width: "100%" }}
-                    />
-                    <button className="gold" type="submit">
-                      Upload photo
-                    </button>
-                  </form>
+                  <ServiceImageUpload serviceId={service.id} />
                 </div>
               ))}
             </div>
@@ -418,7 +389,7 @@ export default async function AdminPage() {
                     <td>
                       {b.appointment_date}
                       <br />
-                      {String(b.start_time).slice(0, 5)}–
+                      {String(b.start_time).slice(0, 5)}ΓÇô
                       {String(b.end_time).slice(0, 5)}
                     </td>
                     <td>

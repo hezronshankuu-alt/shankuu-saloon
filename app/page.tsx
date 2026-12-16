@@ -13,6 +13,7 @@ type Service = {
   price_tzs: number;
   duration_minutes: number;
   sort_order: number;
+  image_url: string | null;
 };
 
 export default async function Home() {
@@ -25,7 +26,7 @@ export default async function Home() {
     const result = await supabase
       .from("services")
       .select(
-        "id,name,description,price_tzs,duration_minutes,sort_order"
+        "id,name,description,price_tzs,duration_minutes,sort_order,image_url"
       )
       .eq("active", true)
       .order("sort_order", { ascending: true })
@@ -85,7 +86,7 @@ export default async function Home() {
         </div>
 
         <div className="hero-art" aria-label="Decorative salon icon">
-          ✂
+          SHANKUU
         </div>
       </section>
 
@@ -112,7 +113,7 @@ export default async function Home() {
           </p>
         ) : (
           <div className="grid">
-            {services.map((service, i) => {
+            {services.map((service) => {
               const priceAfterBooking =
                 service.name.toLowerCase() === "nails" ||
                 service.name.toLowerCase() === "makeup" ||
@@ -120,9 +121,26 @@ export default async function Home() {
 
               return (
                 <article className="card" key={service.id}>
-                  <div className="service-icon">
-                    {["✦", "〰", "✧", "♧", "◉", "◇"][i % 6]}
-                  </div>
+                  {service.image_url ? (
+                    <img
+                      src={service.image_url}
+                      alt={service.name}
+                      loading="lazy"
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        height: 220,
+                        objectFit: "contain",
+                        background: "#f8f1e5",
+                        borderRadius: 10,
+                        marginBottom: 16,
+                      }}
+                    />
+                  ) : (
+                    <div className="service-icon">
+                      {service.name.slice(0, 2).toUpperCase()}
+                    </div>
+                  )}
 
                   <h3>{service.name}</h3>
 
