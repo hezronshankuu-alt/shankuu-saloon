@@ -93,6 +93,7 @@ export default function BookingForm({
   );
 
   const fullPrice = service ? displayPrice(service) : 0;
+  const depositDue = Math.ceil(fullPrice / 2);
 
   const minDate = new Date(
     Date.now() - new Date().getTimezoneOffset() * 60000
@@ -109,7 +110,7 @@ export default function BookingForm({
     `Huduma: ${service ? serviceLabel(service.name) : "Haijatajwa"}`,
     `Tarehe: ${date}`,
     `Muda: ${time}`,
-    `Kiasi kilicholipwa: ${tzs(fullPrice)}`,
+    `Amana inayotakiwa (50%): ${tzs(depositDue)}`,
     "",
     "Nimetuma malipo ya huduma yangu. Nimeambatisha screenshot ya muamala kwa ajili ya uhakiki.",
   ].join("\n");
@@ -212,10 +213,9 @@ export default function BookingForm({
           </>
         ) : (
           <>
-            <h2>Full payment — 100%</h2>
+            <h2>50% booking deposit</h2>
             <p>
-              Thank you for booking with Shankuu Salon. Please pay the full
-              service price shown below using the M-Pesa Lipa Namba.
+              Thank you for booking with Shankuu Salon. Please pay a 50% deposit of the service price shown below using the M-Pesa Lipa Namba. The remaining 50% is payable at the salon.
             </p>
 
             <div
@@ -239,8 +239,8 @@ export default function BookingForm({
                   marginTop: 14,
                 }}
               >
-                <span>Total to pay (100%)</span>
-                <strong className="price">{tzs(fullPrice)}</strong>
+                <span>Deposit to pay (50%)</span>
+                <strong className="price">{tzs(depositDue)}</strong>
               </div>
             </div>
 
@@ -591,7 +591,7 @@ export default function BookingForm({
                 gap: 12,
               }}
             >
-              <span>Total service price (100%)</span>
+              <span>Full service price</span>
               <strong className="price">
                 {service ? tzs(fullPrice) : "—"}
               </strong>
@@ -611,7 +611,7 @@ export default function BookingForm({
             </div>
 
             <p className="small">
-              After submitting your booking request, payment instructions
+              A 50% deposit is required to secure the booking. The remaining 50% is payable at the salon. After submitting your booking request, payment instructions
               and the WhatsApp screenshot button will appear.
             </p>
           </>
