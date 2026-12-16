@@ -264,6 +264,12 @@ export default function BookingForm({
                 Confirm the recipient name and amount on your M-Pesa screen
                 before completing the payment.
               </p>
+              <p style={{ marginTop: 12, marginBottom: 0, fontWeight: 600 }}>
+                After making payment, send a screenshot of the successful
+                M-Pesa transaction to WhatsApp {WHATSAPP_DISPLAY_NUMBER} for
+                payment verification. Tap the WhatsApp button below and attach
+                the screenshot.
+              </p>
             </div>
 
             <h3>After paying</h3>
