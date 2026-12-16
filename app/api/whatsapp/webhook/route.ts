@@ -1,0 +1,310 @@
+import { createClient } from "@supabase/supabase-js";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { NextResponse } from "next/server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const GRAPH_VERSION = "v25.0";
+const TZ_OFFSET = "+03:00";
+const OPEN_MINUTES = 9 * 60;
+const CLOSE_MINUTES = 18 * 60;
+
+type Service = {
+  id: string;
+  name: string;
+  price_tzs: number;
+  duration_minutes: number;
+};
+
+type Session = {
+  step: "choose_service" | "date" | "time" | "name" | "confirm";
+  service_id?: string;
+  service_name?: string;
+  price_tzs?: number;
+  duration_minutes?: number;
+  date?: string;
+  time?: string;
+  customer_name?: string;
+};
+
+function env(name: string) {
+  return process.env[name]?.trim() || "";
+}
+
+function supabaseAdmin() {
+  const url = env("NEXT_PUBLIC_SUPABASE_URL");
+  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) throw new Error("WhatsApp booking integration is not configured: Supabase server key missing.");
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+function verifySignature(raw: string, signature: string | null) {
+  const secret = env("META_APP_SECRET");
+  if (!secret || !signature?.startsWith("sha256=")) return false;
+  const expected = Buffer.from("sha256=" + createHmac("sha256", secret).update(raw).digest("hex"));
+  const actual = Buffer.from(signature);
+  return expected.length === actual.length && timingSafeEqual(expected, actual);
+}
+
+async function sendWhatsApp(to: string, body: string) {
+  const token = env("WHATSAPP_ACCESS_TOKEN");
+  const phoneNumberId = env("WHATSAPP_PHONE_NUMBER_ID");
+  if (!token || !phoneNumberId) throw new Error("WhatsApp Cloud API credentials are missing.");
+  const response = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${phoneNumberId}/messages`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to,
+      type: "text",
+      text: { preview_url: false, body },
+    }),
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    console.error("WhatsApp send failed:", response.status, detail);
+    throw new Error("WhatsApp message could not be sent.");
+  }
+}
+
+async function getSession(phone: string): Promise<Session | null> {
+  const db = supabaseAdmin();
+  const { data, error } = await db.from("whatsapp_booking_sessions").select("state").eq("phone", phone).maybeSingle();
+  if (error) throw error;
+  return (data?.state as Session | undefined) ?? null;
+}
+
+async function saveSession(phone: string, state: Session) {
+  const db = supabaseAdmin();
+  const { error } = await db.from("whatsapp_booking_sessions").upsert(
+    { phone, state, updated_at: new Date().toISOString() },
+    { onConflict: "phone" }
+  );
+  if (error) throw error;
+}
+
+async function clearSession(phone: string) {
+  const db = supabaseAdmin();
+  const { error } = await db.from("whatsapp_booking_sessions").delete().eq("phone", phone);
+  if (error) throw error;
+}
+
+async function listServices(): Promise<Service[]> {
+  const db = supabaseAdmin();
+  const { data, error } = await db.from("services")
+    .select("id,name,price_tzs,duration_minutes")
+    .eq("active", true)
+    .order("sort_order", { ascending: true })
+    .limit(40);
+  if (error) throw error;
+  return (data ?? []) as Service[];
+}
+
+function serviceMenu(services: Service[]) {
+  const rows = services.map((s, i) => `${i + 1}. ${s.name} — TSh ${Number(s.price_tzs).toLocaleString("en-US")}`).join("\n");
+  return `Karibu SHANKUU SALON! 💇🏽‍♀️\n\nChagua huduma kwa kutuma namba yake:\n\n${rows}\n\nTuma *0* kuanza upya.\nTunafungua 09:00–18:00.`;
+}
+
+function isValidDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(`${value}T00:00:00${TZ_OFFSET}`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+function isValidTime(value: string) {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return false;
+  const mins = Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+  return mins >= OPEN_MINUTES && mins < CLOSE_MINUTES;
+}
+
+async function handleMessage(phone: string, text: string) {
+  const input = text.trim();
+  const lower = input.toLowerCase();
+
+  if (["hi", "hello", "habari", "mambo", "start", "book", "booking", "0", "anza"].includes(lower)) {
+    await clearSession(phone);
+    const services = await listServices();
+    await sendWhatsApp(phone, serviceMenu(services));
+    await saveSession(phone, { step: "choose_service" });
+    return;
+  }
+
+  let session = await getSession(phone);
+  if (!session) {
+    const services = await listServices();
+    await sendWhatsApp(phone, serviceMenu(services));
+    await saveSession(phone, { step: "choose_service" });
+    return;
+  }
+
+  if (session.step === "choose_service") {
+    const services = await listServices();
+    const index = Number(input) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= services.length) {
+      await sendWhatsApp(phone, "Tafadhali tuma namba ya huduma kutoka kwenye orodha. Tuma 0 kuanza upya.");
+      return;
+    }
+    const selected = services[index];
+    session = {
+      step: "date",
+      service_id: selected.id,
+      service_name: selected.name,
+      price_tzs: Number(selected.price_tzs),
+      duration_minutes: Number(selected.duration_minutes),
+    };
+    await saveSession(phone, session);
+    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\nMuda: dakika ${selected.duration_minutes}.\n\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-20).`);
+    return;
+  }
+
+  if (session.step === "date") {
+    if (!isValidDate(input)) {
+      await sendWhatsApp(phone, "Tarehe haijatambulika. Tuma kwa mfumo YYYY-MM-DD, mfano 2026-12-20.");
+      return;
+    }
+    session.date = input;
+    session.step = "time";
+    await saveSession(phone, session);
+    await sendWhatsApp(phone, "Saa gani ungependa? Tuma HH:MM kwa saa za Tanzania, mfano 10:30. Tunapokea booking kuanzia 09:00 hadi 17:59.");
+    return;
+  }
+
+  if (session.step === "time") {
+    if (!isValidTime(input)) {
+      await sendWhatsApp(phone, "Muda haujafaa. Chagua muda kati ya 09:00 na 17:59, mfano 10:30.");
+      return;
+    }
+    const startMinutes = Number(input.slice(0, 2)) * 60 + Number(input.slice(3, 5));
+    if (startMinutes + Number(session.duration_minutes) > CLOSE_MINUTES) {
+      await sendWhatsApp(phone, `Huduma ya ${session.service_name} inahitaji dakika ${session.duration_minutes} na itavuka muda wa kufunga. Tafadhali chagua saa ya mapema zaidi.`);
+      return;
+    }
+    session.time = input;
+    session.step = "name";
+    await saveSession(phone, session);
+    await sendWhatsApp(phone, "Tafadhali tuma jina lako kamili kwa ajili ya booking.");
+    return;
+  }
+
+  if (session.step === "name") {
+    if (input.length < 2 || input.length > 100) {
+      await sendWhatsApp(phone, "Tafadhali tuma jina lenye herufi angalau 2.");
+      return;
+    }
+    session.customer_name = input;
+    session.step = "confirm";
+    await saveSession(phone, session);
+    const deposit = Math.ceil(Number(session.price_tzs) / 2);
+    await sendWhatsApp(phone,
+      `Kagua booking yako:\n\nHuduma: ${session.service_name}\nTarehe: ${session.date}\nMuda: ${session.time}\nJina: ${session.customer_name}\nBei: TSh ${Number(session.price_tzs).toLocaleString("en-US")}\nAmana 50%: TSh ${deposit.toLocaleString("en-US")}\n\nJibu *NDIYO* kuthibitisha ombi au *HAPANA* kuanza upya.\nAmana hulipwa kwa M-Pesa Lipa Namba 352174258 (SHANKUU SALOON) baada ya booking kupokelewa.`);
+    return;
+  }
+
+  if (session.step === "confirm") {
+    if (["hapana", "no", "cancel"].includes(lower)) {
+      await clearSession(phone);
+      await sendWhatsApp(phone, "Sawa. Ombi halijatumwa. Tuma HABARI ukitaka kuanza tena.");
+      return;
+    }
+    if (!["ndiyo", "ndio", "yes", "confirm"].includes(lower)) {
+      await sendWhatsApp(phone, "Jibu NDIYO kuthibitisha au HAPANA kuanza upya.");
+      return;
+    }
+
+    const serviceId = session.service_id;
+    if (!serviceId || !session.date || !session.time || !session.customer_name) {
+      await clearSession(phone);
+      await sendWhatsApp(phone, "Samahani, taarifa za booking hazijakamilika. Tuma HABARI kuanza tena.");
+      return;
+    }
+
+    const startAt = new Date(`${session.date}T${session.time}:00${TZ_OFFSET}`);
+    const endAt = new Date(startAt.getTime() + Number(session.duration_minutes) * 60_000);
+    const db = supabaseAdmin();
+    const { data, error } = await db.rpc("create_public_booking", {
+      p_service_id: serviceId,
+      p_customer_name: session.customer_name,
+      p_customer_phone: `+${phone}`,
+      p_appointment_date: session.date,
+      p_start_time: session.time,
+      p_start_at: startAt.toISOString(),
+      p_end_at: endAt.toISOString(),
+      p_notes: "Booking created via WhatsApp Business automated assistant.",
+    });
+
+    if (error) {
+      console.error("WhatsApp booking RPC failed:", error);
+      if (error.message.toLowerCase().includes("slot_unavailable")) {
+        session.step = "time";
+        await saveSession(phone, session);
+        await sendWhatsApp(phone, "Samahani, muda huo umechukuliwa. Tafadhali tuma muda mwingine (HH:MM).");
+        return;
+      }
+      await clearSession(phone);
+      await sendWhatsApp(phone, "Samahani, booking haikuhifadhiwa. Tafadhali jaribu tena au wasiliana nasi kwa 0627528159.");
+      return;
+    }
+
+    const row = Array.isArray(data) ? data[0] : data;
+    const reference = row?.booking_reference ?? "imepokelewa";
+    const deposit = Math.ceil(Number(session.price_tzs) / 2);
+    await clearSession(phone);
+    await sendWhatsApp(phone,
+      `✅ Ombi lako la booking limepokelewa!\n\nReference: *${reference}*\nHuduma: ${session.service_name}\nTarehe: ${session.date}\nMuda: ${session.time}\nAmana inayotakiwa (50%): TSh ${deposit.toLocaleString("en-US")}\n\nLipa kwa M-Pesa Lipa Namba *352174258* — SHANKUU SALOON. Salio litalipwa saluni. Tuma screenshot ya muamala WhatsApp hii kwa uhakiki.\n\nBooking itabaki pending mpaka salon ithibitishe nafasi na malipo. Asante kwa kuchagua Shankuu Salon!`);
+    return;
+  }
+
+  await sendWhatsApp(phone, "Sijaelewa ujumbe huo. Tuma HABARI kuanza booking mpya.");
+}
+
+export async function GET(request: Request) {
+  const url = new URL(request.url);
+  const mode = url.searchParams.get("hub.mode");
+  const token = url.searchParams.get("hub.verify_token");
+  const challenge = url.searchParams.get("hub.challenge");
+  if (mode === "subscribe" && token && token === env("WHATSAPP_WEBHOOK_VERIFY_TOKEN") && challenge) {
+    return new Response(challenge, { status: 200, headers: { "Content-Type": "text/plain" } });
+  }
+  return NextResponse.json({ error: "Webhook verification failed." }, { status: 403 });
+}
+
+export async function POST(request: Request) {
+  const raw = await request.text();
+  if (!verifySignature(raw, request.headers.get("x-hub-signature-256"))) {
+    return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
+  }
+
+  let payload: any;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON." }, { status: 400 });
+  }
+
+  if (payload?.object !== "whatsapp_business_account") {
+    return NextResponse.json({ received: true });
+  }
+
+  try {
+    for (const entry of payload.entry ?? []) {
+      for (const change of entry.changes ?? []) {
+        if (change.field !== "messages") continue;
+        for (const message of change.value?.messages ?? []) {
+          if (!message.id || !message.from || message.type !== "text") continue;
+          const db = supabaseAdmin();
+          const { error: claimError } = await db.from("whatsapp_processed_messages").insert({ message_id: message.id });
+          if (claimError?.code === "23505") continue;
+          if (claimError) throw claimError;
+          await handleMessage(String(message.from), String(message.text?.body ?? ""));
+        }
+      }
+    }
+  } catch (error) {
+    console.error("WhatsApp webhook processing error:", error);
+    // Return 200 to avoid Meta retry storms; failed messages can be retried by the customer.
+  }
+
+  return NextResponse.json({ received: true });
+}
