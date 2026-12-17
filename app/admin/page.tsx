@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { tzs } from "@/lib/format";
 import ServiceImageUpload from "./service-image-upload";
 import {
@@ -69,7 +70,12 @@ export default async function AdminPage() {
       .order("sort_order", { ascending: true }),
   ]);
 
-  const { data: whatsappChats, error: whatsappChatsError } = await supabase
+  const adminDb = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  );
+  const { data: whatsappChats, error: whatsappChatsError } = await adminDb
     .from("whatsapp_booking_sessions")
     .select("phone,state,updated_at")
     .order("updated_at", { ascending: false })
