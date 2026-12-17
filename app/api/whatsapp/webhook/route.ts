@@ -17,7 +17,8 @@ type Service = {
 };
 
 type Session = {
-  step: "choose_service" | "choose_image_service" | "date" | "time" | "name" | "confirm";
+  step: "choose_service" | "choose_image_service" | "human_handoff_offer" | "date" | "time" | "name" | "confirm";
+  human_mode?: boolean;
   image_candidate_ids?: string[];
   service_id?: string;
   service_name?: string;
@@ -107,6 +108,10 @@ function serviceMenu(services: Service[]) {
   return `Karibu SHANKUU SALON! 💇🏽‍♀️\n\nChagua huduma kwa kutuma namba yake:\n\n${rows}\n\nTuma *0* kuanza upya.\nTunapokea booking saa 24 kila siku.`;
 }
 
+async function sendHumanHandoffOffer(phone: string) {
+  await sendWhatsApp(phone, "Ungependa kuwasiliana na Shankuu mwenyewe? Jibu *NDIO*.");
+}
+
 function isValidDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
@@ -122,6 +127,8 @@ function isValidTime(value: string) {
 }
 
 async function handleImage(phone: string, message: any) {
+  const currentSession = await getSession(phone);
+  if (currentSession?.human_mode) return;
   const mediaId = String(message.image?.id ?? "");
   if (!mediaId) {
     await sendWhatsApp(phone, "Samahani, picha haijapokelewa vizuri. Tafadhali itume tena.");
@@ -170,6 +177,20 @@ async function handleMessage(phone: string, text: string) {
   const input = text.trim();
   const lower = input.toLowerCase();
 
+  let session = await getSession(phone);
+
+  // Human takeover stays active until the customer explicitly asks to resume the bot.
+  if (session?.human_mode) {
+    if (["bot", "anza bot", "endelea na bot"].includes(lower)) {
+      await clearSession(phone);
+      const services = await listServices();
+      await sendWhatsApp(phone, serviceMenu(services));
+      await saveSession(phone, { step: "human_handoff_offer" });
+      await sendHumanHandoffOffer(phone);
+    }
+    return;
+  }
+
   // Let customers start or restart naturally, without requiring the word "hello".
   // Any message that looks like a greeting or a request to book/show hairstyles
   // opens the service menu, even if the customer was midway through another step.
@@ -180,16 +201,37 @@ async function handleMessage(phone: string, text: string) {
     await clearSession(phone);
     const services = await listServices();
     await sendWhatsApp(phone, serviceMenu(services));
-    await saveSession(phone, { step: "choose_service" });
+    await saveSession(phone, { step: "human_handoff_offer" });
+    await sendHumanHandoffOffer(phone);
     return;
   }
 
-  let session = await getSession(phone);
   if (!session) {
     const services = await listServices();
     await sendWhatsApp(phone, serviceMenu(services));
-    await saveSession(phone, { step: "choose_service" });
+    await saveSession(phone, { step: "human_handoff_offer" });
+    await sendHumanHandoffOffer(phone);
     return;
+  }
+
+  if (session.step === "human_handoff_offer") {
+    if (["ndio", "ndiyo", "yes"].includes(lower)) {
+      await saveSession(phone, { step: "human_handoff_offer", human_mode: true });
+      await sendWhatsApp(phone, "Sawa kabisa 😊. Shankuu ataendelea kuwasiliana nawe mwenyewe hapa WhatsApp. Kuanzia sasa AI haitajibu ujumbe wako. Ukihitaji kurudi kwa bot, tuma *ANZA BOT*.");
+      return;
+    }
+    if (["hapana", "no"].includes(lower)) {
+      session = { step: "choose_service" };
+      await saveSession(phone, session);
+      await sendWhatsApp(phone, "Sawa 😊. Chagua huduma kwa kutuma namba kwenye orodha niliyokutumia.");
+      return;
+    }
+    if (!/^\\d+$/.test(input)) {
+      await sendWhatsApp(phone, "Ukitaka kuongea na Shankuu mwenyewe jibu *NDIO*. Kama unataka booking, tuma namba ya huduma kwenye orodha.");
+      return;
+    }
+    session = { step: "choose_service" };
+    await saveSession(phone, session);
   }
 
   if (session.step === "choose_image_service") {
