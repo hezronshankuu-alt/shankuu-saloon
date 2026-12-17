@@ -68,7 +68,7 @@ export default function BookingForm({
   const [customName, setCustomName] = useState("");
   const [customDetails, setCustomDetails] = useState("");
   const [date, setDate] = useState("");
-  const [time, setTime] = useState("09:00");
+  const [time, setTime] = useState("00:00");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
@@ -455,17 +455,11 @@ export default function BookingForm({
               onChange={(e) => setTime(e.target.value)}
               required
             >
-              {[
-                "09:00",
-                "10:00",
-                "11:00",
-                "12:00",
-                "13:00",
-                "14:00",
-                "15:00",
-                "16:00",
-                "17:00",
-              ].map((t) => (
+              {Array.from({ length: 48 }, (_, i) => {
+                const hour = Math.floor(i / 2).toString().padStart(2, "0");
+                const minute = i % 2 === 0 ? "00" : "30";
+                return `${hour}:${minute}`;
+              }).map((t) => (
                 <option key={t} value={t}>
                   {t}
                 </option>
