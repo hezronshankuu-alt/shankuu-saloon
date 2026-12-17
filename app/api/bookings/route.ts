@@ -3,8 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
 const PHONE = /^[+0-9()\-\s]{7,25}$/;
-const OPEN_MINUTES = 9 * 60;
-const CLOSE_MINUTES = 18 * 60;
 
 export async function POST(request: Request) {
   let body: any;
@@ -63,10 +61,6 @@ export async function POST(request: Request) {
   }
 
   const chosen = new Date(`${appointment_date}T${start_time}:00+03:00`);
-  const startMinutes =
-    Number(start_time.slice(0, 2)) * 60 +
-    Number(start_time.slice(3, 5));
-
   if (
     Number.isNaN(chosen.getTime()) ||
     chosen.toISOString().slice(0, 10) !== appointment_date ||
@@ -74,13 +68,6 @@ export async function POST(request: Request) {
   ) {
     return NextResponse.json(
       { error: "Please choose a valid future date and time." },
-      { status: 400 }
-    );
-  }
-
-  if (startMinutes < OPEN_MINUTES || startMinutes >= CLOSE_MINUTES) {
-    return NextResponse.json(
-      { error: "Choose a start time between 09:00 and 17:59." },
       { status: 400 }
     );
   }
@@ -163,16 +150,6 @@ export async function POST(request: Request) {
       console.error("Service lookup failed:", serviceError);
       return NextResponse.json(
         { error: "That service is unavailable. Please choose another." },
-        { status: 400 }
-      );
-    }
-
-    if (startMinutes + service.duration_minutes > CLOSE_MINUTES) {
-      return NextResponse.json(
-        {
-          error:
-            "That service would finish after closing time. Choose an earlier start.",
-        },
         { status: 400 }
       );
     }
