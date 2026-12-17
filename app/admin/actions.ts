@@ -2,6 +2,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -30,7 +31,12 @@ export async function setWhatsAppBotMode(formData: FormData) {
   const mode = String(formData.get("mode") || "");
   if (!phone || !["pause", "resume"].includes(mode)) return;
 
-  const { data: current, error: readError } = await supabase
+  const adminDb = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  );
+  const { data: current, error: readError } = await adminDb
     .from("whatsapp_booking_sessions")
     .select("state")
     .eq("phone", phone)
@@ -42,7 +48,7 @@ export async function setWhatsAppBotMode(formData: FormData) {
     ? { ...currentState, human_mode: true }
     : { ...currentState, human_mode: false };
 
-  const { error } = await supabase
+  const { error } = await adminDb
     .from("whatsapp_booking_sessions")
     .upsert({ phone, state: nextState, updated_at: new Date().toISOString() }, { onConflict: "phone" });
   if (error) throw new Error("Imeshindikana kubadilisha hali ya WhatsApp bot.");
