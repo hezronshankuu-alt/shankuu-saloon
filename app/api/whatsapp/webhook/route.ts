@@ -8,8 +8,6 @@ export const dynamic = "force-dynamic";
 
 const GRAPH_VERSION = "v25.0";
 const TZ_OFFSET = "+03:00";
-const OPEN_MINUTES = 9 * 60;
-const CLOSE_MINUTES = 18 * 60;
 
 type Service = {
   id: string;
@@ -106,7 +104,7 @@ async function listServices(): Promise<Service[]> {
 
 function serviceMenu(services: Service[]) {
   const rows = services.map((s, i) => `${i + 1}. ${s.name} — TSh ${Number(s.price_tzs).toLocaleString("en-US")}`).join("\n");
-  return `Karibu SHANKUU SALON! 💇🏽‍♀️\n\nChagua huduma kwa kutuma namba yake:\n\n${rows}\n\nTuma *0* kuanza upya.\nTunafungua 09:00–18:00.`;
+  return `Karibu SHANKUU SALON! 💇🏽‍♀️\n\nChagua huduma kwa kutuma namba yake:\n\n${rows}\n\nTuma *0* kuanza upya.\nTunapokea booking saa 24 kila siku.`;
 }
 
 function isValidDate(value: string) {
@@ -120,8 +118,7 @@ function isValidDate(value: string) {
 
 function isValidTime(value: string) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return false;
-  const mins = Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
-  return mins >= OPEN_MINUTES && mins < CLOSE_MINUTES;
+  return true;
 }
 
 async function handleImage(phone: string, message: any) {
@@ -249,18 +246,13 @@ async function handleMessage(phone: string, text: string) {
     session.date = input;
     session.step = "time";
     await saveSession(phone, session);
-    await sendWhatsApp(phone, "Saa gani ungependa? Tuma HH:MM kwa saa za Tanzania, mfano 10:30. Tunapokea booking kuanzia 09:00 hadi 17:59.");
+    await sendWhatsApp(phone, "Saa gani ungependa? Tuma HH:MM kwa saa za Tanzania, mfano 10:30. Tunapokea booking saa 24 kila siku (00:00–23:59).");
     return;
   }
 
   if (session.step === "time") {
     if (!isValidTime(input)) {
-      await sendWhatsApp(phone, "Muda haujafaa. Chagua muda kati ya 09:00 na 17:59, mfano 10:30.");
-      return;
-    }
-    const startMinutes = Number(input.slice(0, 2)) * 60 + Number(input.slice(3, 5));
-    if (startMinutes + Number(session.duration_minutes) > CLOSE_MINUTES) {
-      await sendWhatsApp(phone, `Huduma ya ${session.service_name} inahitaji dakika ${session.duration_minutes} na itavuka muda wa kufunga. Tafadhali chagua saa ya mapema zaidi.`);
+      await sendWhatsApp(phone, "Muda haujatambulika. Tuma saa kati ya 00:00 na 23:59, mfano 10:30.");
       return;
     }
     session.time = input;
