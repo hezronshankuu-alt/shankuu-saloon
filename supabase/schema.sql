@@ -46,7 +46,6 @@ create table if not exists public.bookings (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (end_at > start_at),
-  check (end_time > start_time),
   check (deposit_paid_tzs <= price_tzs)
 );
 
@@ -124,20 +123,17 @@ begin
   if p_appointment_date < (now() at time zone 'Africa/Dar_es_Salaam')::date then
     raise exception 'invalid_date';
   end if;
-  if p_start_time < time '09:00' or p_start_time >= time '18:00' then
-    raise exception 'outside_opening_hours';
-  end if;
   select * into v_service from public.services where id=p_service_id and active=true;
   if not found then raise exception 'service_unavailable'; end if;
   if p_end_at <= p_start_at or p_end_at-p_start_at <> make_interval(mins=>v_service.duration_minutes) then
     raise exception 'invalid_duration';
   end if;
-  if (p_end_at at time zone 'Africa/Dar_es_Salaam')::date <> p_appointment_date
-    or (p_start_at at time zone 'Africa/Dar_es_Salaam')::date <> p_appointment_date then
+  if (p_start_at at time zone 'Africa/Dar_es_Salaam')::date <> p_appointment_date
+    or (p_start_at at time zone 'Africa/Dar_es_Salaam')::time <> p_start_time then
     raise exception 'invalid_local_time';
   end if;
-  if (p_end_at at time zone 'Africa/Dar_es_Salaam')::time > time '18:00' then
-    raise exception 'outside_opening_hours';
+  if p_start_at < now() - interval '1 minute' then
+    raise exception 'invalid_date';
   end if;
   if exists (
     select 1 from public.bookings b
