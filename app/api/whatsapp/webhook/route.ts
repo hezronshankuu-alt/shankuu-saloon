@@ -199,9 +199,9 @@ async function handleMessage(phone: string, text: string) {
     session.customer_name = input;
     session.step = "confirm";
     await saveSession(phone, session);
-    const deposit = Math.ceil(Number(session.price_tzs) / 2);
+    const deposit = 15000;
     await sendWhatsApp(phone,
-      `Kagua booking yako:\n\nHuduma: ${session.service_name}\nTarehe: ${session.date}\nMuda: ${session.time}\nJina: ${session.customer_name}\nBei: TSh ${Number(session.price_tzs).toLocaleString("en-US")}\nAmana 50%: TSh ${deposit.toLocaleString("en-US")}\n\nJibu *NDIYO* kuthibitisha ombi au *HAPANA* kuanza upya.\nAmana hulipwa kwa M-Pesa Lipa Namba 352174258 (SHANKUU SALOON) baada ya booking kupokelewa.`);
+      `Kagua booking yako:\n\nHuduma: ${session.service_name}\nTarehe: ${session.date}\nMuda: ${session.time}\nJina: ${session.customer_name}\nBei: TSh ${Number(session.price_tzs).toLocaleString("en-US")}\nAmana ya booking: TSh ${deposit.toLocaleString("en-US")}\n\nJibu *NDIYO* kuthibitisha ombi au *HAPANA* kuanza upya.\nAmana hulipwa kwa M-Pesa Lipa Namba 352174258 (SHANKUU SALOON) baada ya booking kupokelewa.`);
     return;
   }
 
@@ -252,10 +252,10 @@ async function handleMessage(phone: string, text: string) {
 
     const row = Array.isArray(data) ? data[0] : data;
     const reference = row?.booking_reference ?? "imepokelewa";
-    const deposit = Math.ceil(Number(session.price_tzs) / 2);
+    const deposit = 15000;
     await clearSession(phone);
     await sendWhatsApp(phone,
-      `✅ Ombi lako la booking limepokelewa!\n\nReference: *${reference}*\nHuduma: ${session.service_name}\nTarehe: ${session.date}\nMuda: ${session.time}\nAmana inayotakiwa (50%): TSh ${deposit.toLocaleString("en-US")}\n\nLipa kwa M-Pesa Lipa Namba *352174258* — SHANKUU SALOON. Salio litalipwa saluni. Tuma screenshot ya muamala WhatsApp hii kwa uhakiki.\n\nBooking itabaki pending mpaka salon ithibitishe nafasi na malipo. Asante kwa kuchagua Shankuu Salon!`);
+      `✅ Ombi lako la booking limepokelewa!\n\nReference: *${reference}*\nHuduma: ${session.service_name}\nTarehe: ${session.date}\nMuda: ${session.time}\nAmana ya booking: TSh ${deposit.toLocaleString("en-US")}\n\nLipa kwa M-Pesa Lipa Namba *352174258* — SHANKUU SALOON. Salio lililobaki litalipwa baada ya huduma kukamilika. Tuma screenshot ya muamala WhatsApp hii kwa uhakiki.\n\nBooking itabaki pending mpaka salon ithibitishe nafasi na malipo. Asante kwa kuchagua Shankuu Salon!`);
     return;
   }
 
