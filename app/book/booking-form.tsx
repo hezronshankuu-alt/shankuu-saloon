@@ -93,7 +93,7 @@ export default function BookingForm({
   );
 
   const fullPrice = service ? displayPrice(service) : 0;
-  const depositDue = Math.ceil(fullPrice / 2);
+  const depositDue = 15000;
 
   const minDate = new Date(
     Date.now() - new Date().getTimezoneOffset() * 60000
@@ -110,7 +110,7 @@ export default function BookingForm({
     `Huduma: ${service ? serviceLabel(service.name) : "Haijatajwa"}`,
     `Tarehe: ${date}`,
     `Muda: ${time}`,
-    `Amana inayotakiwa (50%): ${tzs(depositDue)}`,
+    `Amana ya booking: ${tzs(depositDue)}`,
     "",
     "Nimetuma malipo ya huduma yangu. Nimeambatisha screenshot ya muamala kwa ajili ya uhakiki.",
   ].join("\n");
@@ -213,9 +213,9 @@ export default function BookingForm({
           </>
         ) : (
           <>
-            <h2>50% booking deposit</h2>
+            <h2>Booking deposit</h2>
             <p>
-              Thank you for booking with Shankuu Salon. Please pay a 50% deposit of the service price shown below using the M-Pesa Lipa Namba. The remaining 50% is payable at the salon.
+              Thank you for booking with Shankuu Salon. Please pay a fixed booking deposit of TZS 15,000 using the M-Pesa Lipa Namba. The remaining service balance is payable after your service is completed.
             </p>
 
             <div
@@ -239,7 +239,7 @@ export default function BookingForm({
                   marginTop: 14,
                 }}
               >
-                <span>Deposit to pay (50%)</span>
+                <span>Booking deposit</span>
                 <strong className="price">{tzs(depositDue)}</strong>
               </div>
             </div>
@@ -611,7 +611,7 @@ export default function BookingForm({
             </div>
 
             <p className="small">
-              A 50% deposit is required to secure the booking. The remaining 50% is payable at the salon. After submitting your booking request, payment instructions
+              A fixed booking deposit of TZS 15,000 is required for every listed service. The remaining balance is payable after the service is completed. After submitting your booking request, payment instructions
               and the WhatsApp screenshot button will appear.
             </p>
           </>
