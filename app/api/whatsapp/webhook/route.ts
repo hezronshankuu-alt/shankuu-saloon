@@ -404,6 +404,16 @@ export async function POST(request: Request) {
   }
 
   try {
+    const db = supabaseAdmin();
+    const { data: botControl, error: botControlError } = await db
+      .from("whatsapp_booking_sessions")
+      .select("state")
+      .eq("phone", "__global_bot_control__")
+      .maybeSingle();
+    if (botControlError) throw botControlError;
+    if (botControl?.state?.enabled === false) {
+      return NextResponse.json({ received: true, bot: "disabled" });
+    }
     for (const entry of payload.entry ?? []) {
       for (const change of entry.changes ?? []) {
         if (change.field !== "messages") continue;
