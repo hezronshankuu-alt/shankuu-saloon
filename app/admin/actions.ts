@@ -25,6 +25,28 @@ async function requireOwner() {
   return supabase;
 }
 
+export async function setGlobalWhatsAppBotMode(formData: FormData) {
+  await requireOwner();
+  const enabled = String(formData.get("enabled") || "") === "true";
+  const adminDb = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  );
+  const { error } = await adminDb
+    .from("whatsapp_booking_sessions")
+    .upsert(
+      {
+        phone: "__global_bot_control__",
+        state: { enabled },
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "phone" }
+    );
+  if (error) throw new Error("Imeshindikana kubadilisha hali ya WhatsApp bot.");
+  revalidatePath("/admin");
+}
+
 export async function setWhatsAppBotMode(formData: FormData) {
   const supabase = await requireOwner();
   const phone = String(formData.get("phone") || "").replace(/\D/g, "");
