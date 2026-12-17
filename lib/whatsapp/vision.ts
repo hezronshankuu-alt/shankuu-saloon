@@ -112,7 +112,7 @@ export async function analyzeHairstyleImage(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: env("OPENAI_VISION_MODEL") || "gpt-5.6-sol",
+      model: env("OPENAI_VISION_MODEL") || "gpt-6.2-sol",
       store: false,
       input: [{
         role: "user",
