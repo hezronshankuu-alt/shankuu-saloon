@@ -8,7 +8,7 @@ import {
   signOut,
   updateBookingStatus,
   updateServiceRequest,
-  setWhatsAppBotMode,
+  setGlobalWhatsAppBotMode,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -75,13 +75,12 @@ export default async function AdminPage() {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { persistSession: false, autoRefreshToken: false } }
   );
-  const { data: whatsappChats, error: whatsappChatsError } = await adminDb
+  const { data: botControl } = await adminDb
     .from("whatsapp_booking_sessions")
-    .select("phone,state,updated_at")
-    .order("updated_at", { ascending: false })
-    .limit(100);
-
-  const chats = whatsappChats || [];
+    .select("state")
+    .eq("phone", "__global_bot_control__")
+    .maybeSingle();
+  const whatsappBotEnabled = botControl?.state?.enabled !== false;
   const list = bookings || [];
   const requests = serviceRequests || [];
   const serviceList = services || [];
@@ -158,114 +157,21 @@ export default async function AdminPage() {
         </div>
 
         <section className="panel" style={{ marginTop: 20 }}>
-          <h2>WhatsApp Bot Control</h2>
+          <h2>WhatsApp Bot</h2>
           <p className="small">
-            Simamia AI kwa kila mteja kivyake. Ukibonyeza Pause, bot itanyamaza kwenye chat hiyo tu wakati unaongea na mteja. Resume itairudisha.
+            Kitufe hiki kinawasha au kuzima majibu yote ya WhatsApp bot.
           </p>
-          {whatsappChatsError ? (
-            <div className="empty">Imeshindikana kupakia WhatsApp chats. Hakikisha owner ana ruhusa ya kusoma whatsapp_booking_sessions.</div>
-          ) : chats.length === 0 ? (
-            <div className="empty">Hakuna WhatsApp conversations zilizopo bado.</div>
-          ) : (
-            <div className="table-wrap">
-              <table className="table">
-                <thead><tr><th>Mteja (WhatsApp)</th><th>Hali ya bot</th><th>Last activity</th><th>Control</th></tr></thead>
-                <tbody>
-                  {chats.map((chat: any) => {
-                    const paused = Boolean(chat.state?.human_mode);
-                    return (
-                      <tr key={chat.phone}>
-                        <td><strong>+{chat.phone}</strong></td>
-                        <td><span className={`badge ${paused ? "cancelled" : "confirmed"}`}>{paused ? "Paused — unaongea wewe" : "AI Active"}</span></td>
-                        <td>{chat.updated_at ? new Date(chat.updated_at).toLocaleString("en-GB", { timeZone: "Africa/Dar_es_Salaam" }) : "—"}</td>
-                        <td>
-                          <form action={setWhatsAppBotMode}>
-                            <input type="hidden" name="phone" value={chat.phone} />
-                            <input type="hidden" name="mode" value={paused ? "resume" : "pause"} />
-                            <button className={paused ? "gold" : "secondary"}>{paused ? "Resume Bot" : "Pause Bot"}</button>
-                          </form>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        <section className="panel" style={{ marginTop: 20 }}>
-          <h2>Manage Service Photos</h2>
-          <p className="small">
-            Choose a photo from your computer for each salon service.
-            Use JPG, PNG or WEBP images up to 50 MB. Original image dimensions and quality are preserved.
-          </p>
-
-          {servicesError ? (
-            <div className="empty">
-              Could not load services. Check the services table and try again.
-            </div>
-          ) : serviceList.length === 0 ? (
-            <div className="empty">
-              No active services were found.
-            </div>
-          ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-                gap: 16,
-                marginTop: 16,
-              }}
-            >
-              {serviceList.map((service) => (
-                <div
-                  key={service.id}
-                  className="card"
-                  style={{ padding: 14, minWidth: 0 }}
-                >
-                  {service.image_url ? (
-                    <img
-                      src={service.image_url}
-                      alt={service.name}
-                      style={{
-                        display: "block",
-                        width: "100%",
-                        height: 190,
-                        objectFit: "cover",
-                        borderRadius: 8,
-                        marginBottom: 12,
-                      }}
-                    />
-                  ) : (
-                    <div
-                      style={{
-                        height: 190,
-                        borderRadius: 8,
-                        background: "#f1ece4",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        marginBottom: 12,
-                        color: "#756b5c",
-                        textAlign: "center",
-                        padding: 12,
-                      }}
-                    >
-                      No photo uploaded yet
-                    </div>
-                  )}
-
-                  <h3 style={{ marginBottom: 6 }}>{service.name}</h3>
-                  <p className="small" style={{ marginTop: 0 }}>
-                    {tzs(service.price_tzs)}
-                  </p>
-
-                  <ServiceImageUpload serviceId={service.id} />
-                </div>
-              ))}
-            </div>
-          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+            <span className={`badge ${whatsappBotEnabled ? "confirmed" : "cancelled"}`}>
+              {whatsappBotEnabled ? "BOT IMEWASHWA" : "BOT IMEZIMWA"}
+            </span>
+            <form action={setGlobalWhatsAppBotMode}>
+              <input type="hidden" name="enabled" value={whatsappBotEnabled ? "false" : "true"} />
+              <button className={whatsappBotEnabled ? "secondary" : "gold"}>
+                {whatsappBotEnabled ? "ZIMA BOT" : "WASHA BOT"}
+              </button>
+            </form>
+          </div>
         </section>
 
         <section className="panel" style={{ marginTop: 20 }}>
