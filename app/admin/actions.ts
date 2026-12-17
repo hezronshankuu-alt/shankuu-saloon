@@ -24,6 +24,32 @@ async function requireOwner() {
   return supabase;
 }
 
+export async function setWhatsAppBotMode(formData: FormData) {
+  const supabase = await requireOwner();
+  const phone = String(formData.get("phone") || "").replace(/\D/g, "");
+  const mode = String(formData.get("mode") || "");
+  if (!phone || !["pause", "resume"].includes(mode)) return;
+
+  const { data: current, error: readError } = await supabase
+    .from("whatsapp_booking_sessions")
+    .select("state")
+    .eq("phone", phone)
+    .maybeSingle();
+  if (readError) throw new Error("Imeshindikana kusoma WhatsApp session.");
+
+  const currentState = (current?.state || {}) as Record<string, unknown>;
+  const nextState = mode === "pause"
+    ? { ...currentState, human_mode: true }
+    : { ...currentState, human_mode: false };
+
+  const { error } = await supabase
+    .from("whatsapp_booking_sessions")
+    .upsert({ phone, state: nextState, updated_at: new Date().toISOString() }, { onConflict: "phone" });
+  if (error) throw new Error("Imeshindikana kubadilisha hali ya WhatsApp bot.");
+
+  revalidatePath("/admin");
+}
+
 export async function updateBookingStatus(formData: FormData) {
   const supabase = await requireOwner();
   const id = String(formData.get("booking_id") || "");
