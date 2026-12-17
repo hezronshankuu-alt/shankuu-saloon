@@ -7,6 +7,7 @@ import {
   signOut,
   updateBookingStatus,
   updateServiceRequest,
+  setWhatsAppBotMode,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,13 @@ export default async function AdminPage() {
       .order("sort_order", { ascending: true }),
   ]);
 
+  const { data: whatsappChats, error: whatsappChatsError } = await supabase
+    .from("whatsapp_booking_sessions")
+    .select("phone,state,updated_at")
+    .order("updated_at", { ascending: false })
+    .limit(100);
+
+  const chats = whatsappChats || [];
   const list = bookings || [];
   const requests = serviceRequests || [];
   const serviceList = services || [];
@@ -142,6 +150,43 @@ export default async function AdminPage() {
             <strong style={{ fontSize: 18 }}>09:00–18:00</strong>
           </div>
         </div>
+
+        <section className="panel" style={{ marginTop: 20 }}>
+          <h2>WhatsApp Bot Control</h2>
+          <p className="small">
+            Simamia AI kwa kila mteja kivyake. Ukibonyeza Pause, bot itanyamaza kwenye chat hiyo tu wakati unaongea na mteja. Resume itairudisha.
+          </p>
+          {whatsappChatsError ? (
+            <div className="empty">Imeshindikana kupakia WhatsApp chats. Hakikisha owner ana ruhusa ya kusoma whatsapp_booking_sessions.</div>
+          ) : chats.length === 0 ? (
+            <div className="empty">Hakuna WhatsApp conversations zilizopo bado.</div>
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Mteja (WhatsApp)</th><th>Hali ya bot</th><th>Last activity</th><th>Control</th></tr></thead>
+                <tbody>
+                  {chats.map((chat: any) => {
+                    const paused = Boolean(chat.state?.human_mode);
+                    return (
+                      <tr key={chat.phone}>
+                        <td><strong>+{chat.phone}</strong></td>
+                        <td><span className={`badge ${paused ? "cancelled" : "confirmed"}`}>{paused ? "Paused — unaongea wewe" : "AI Active"}</span></td>
+                        <td>{chat.updated_at ? new Date(chat.updated_at).toLocaleString("en-GB", { timeZone: "Africa/Dar_es_Salaam" }) : "—"}</td>
+                        <td>
+                          <form action={setWhatsAppBotMode}>
+                            <input type="hidden" name="phone" value={chat.phone} />
+                            <input type="hidden" name="mode" value={paused ? "resume" : "pause"} />
+                            <button className={paused ? "gold" : "secondary"}>{paused ? "Resume Bot" : "Pause Bot"}</button>
+                          </form>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
         <section className="panel" style={{ marginTop: 20 }}>
           <h2>Manage Service Photos</h2>
