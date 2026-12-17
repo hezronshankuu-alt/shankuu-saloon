@@ -126,7 +126,13 @@ async function handleMessage(phone: string, text: string) {
   const input = text.trim();
   const lower = input.toLowerCase();
 
-  if (["hi", "hello", "habari", "mambo", "start", "book", "booking", "0", "anza"].includes(lower)) {
+  // Let customers start or restart naturally, without requiring the word "hello".
+  // Any message that looks like a greeting or a request to book/show hairstyles
+  // opens the service menu, even if the customer was midway through another step.
+  const wantsToStart = /^(hi|hello|hey|habari|mambo|vipi|niaje|mzima|salama|za kazi|za asubuhi|za mchana|za jioni|upo|upo poa|uko poa|shikamoo|marahaba|nataka kusuka|nataka kusukwa|nataka kuseti|nataka huduma|nataka booking|naomba kusuka|naomba kusukwa|kusuka|kusukwa|nywele|hairstyle|hairstyles|braids|book|booking|start|anza)(\\b|\\s|$)/i.test(lower)
+    || /^(0|ndio huduma|nionyeshe huduma|orodha ya huduma)$/.test(lower);
+
+  if (wantsToStart) {
     await clearSession(phone);
     const services = await listServices();
     await sendWhatsApp(phone, serviceMenu(services));
