@@ -211,7 +211,7 @@ export async function POST(request: Request) {
         booking_reference: row.booking_reference,
         request_type: "booking",
         status: "pending",
-        deposit_due_tzs: Math.ceil(Number(service.price_tzs) / 2),
+        deposit_due_tzs: 15000,
         payment_status: "unpaid",
         message: "Request received; wait for salon confirmation.",
       },
