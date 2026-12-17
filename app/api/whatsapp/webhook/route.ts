@@ -159,10 +159,10 @@ async function handleImage(phone: string, message: any) {
     });
     const best = matches[0];
     const intro = best.confidence >= 0.8
-      ? `Nimechambua picha yako 😊\\n\\nInaonekana inafanana zaidi na *${services.find((item) => item.id === best.service_id)?.name}*.`
+      ? `Nimechambua picha yako 😊\n\nInaonekana inafanana zaidi na *${services.find((item) => item.id === best.service_id)?.name}*.`
       : "Nimechambua picha yako 😊. Sijapata uhakika wa asilimia 100, lakini hizi ndizo huduma zinazofanana zaidi:";
-    const description = analysis.description ? `\\n\\nNimeona: ${analysis.description}` : "";
-    await sendWhatsApp(phone, `${intro}${description}\\n\\nHuduma zinazofanana:\\n${lines.join("\\n")}\\n\\nTuma namba ya huduma unayotaka kuendelea nayo. Tuma *0* kuanza upya.`);
+    const description = analysis.description ? `\n\nNimeona: ${analysis.description}` : "";
+    await sendWhatsApp(phone, `${intro}${description}\n\nHuduma zinazofanana:\n${lines.join("\n")}\n\nTuma namba ya huduma unayotaka kuendelea nayo. Tuma *0* kuanza upya.`);
   } catch (error) {
     console.error("WhatsApp hairstyle image analysis error:", error);
     await sendWhatsApp(phone, "Samahani, kwa sasa imeshindikana kuchambua picha yako. Tafadhali jaribu tena baada ya muda mfupi au tuma jina la hairstyle unayotaka.");
@@ -217,7 +217,7 @@ async function handleMessage(phone: string, text: string) {
       duration_minutes: Number(selected.duration_minutes),
     };
     await saveSession(phone, session);
-    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\\nMuda: dakika ${selected.duration_minutes}.\\n\\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-20).`);
+    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\nMuda: dakika ${selected.duration_minutes}.\n\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-20).`);
     return;
   }
 
