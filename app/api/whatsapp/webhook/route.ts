@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { analyzeHairstyleImage } from "@/lib/whatsapp/vision";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +19,8 @@ type Service = {
 };
 
 type Session = {
-  step: "choose_service" | "date" | "time" | "name" | "confirm";
+  step: "choose_service" | "choose_image_service" | "date" | "time" | "name" | "confirm";
+  image_candidate_ids?: string[];
   service_id?: string;
   service_name?: string;
   price_tzs?: number;
@@ -122,6 +124,51 @@ function isValidTime(value: string) {
   return mins >= OPEN_MINUTES && mins < CLOSE_MINUTES;
 }
 
+async function handleImage(phone: string, message: any) {
+  const mediaId = String(message.image?.id ?? "");
+  if (!mediaId) {
+    await sendWhatsApp(phone, "Samahani, picha haijapokelewa vizuri. Tafadhali itume tena.");
+    return;
+  }
+
+  try {
+    const services = await listServices();
+    if (!services.length) {
+      await sendWhatsApp(phone, "Samahani, kwa sasa orodha ya huduma haipatikani. Tafadhali wasiliana nasi kwa 0627528159.");
+      return;
+    }
+    const analysis = await analyzeHairstyleImage(mediaId, services, String(message.image?.caption ?? ""));
+    if (!analysis.is_hairstyle) {
+      await sendWhatsApp(phone, "Nimepokea picha yako 😊 lakini sijaweza kutambua hairstyle kwa uhakika. Tafadhali tuma picha inayoonyesha nywele vizuri, ikiwezekana nyuma au pembeni.");
+      return;
+    }
+    const matches = analysis.matches.filter((match) => services.some((service) => service.id === match.service_id));
+    if (!matches.length) {
+      await sendWhatsApp(phone, "Nimeona hairstyle kwenye picha yako, lakini sijaipata inayofanana vya kutosha kwenye huduma zetu. Nitakusaidia kwa ushauri wa karibu—tafadhali wasiliana nasi kwa 0627528159.");
+      return;
+    }
+
+    await saveSession(phone, {
+      step: "choose_image_service",
+      image_candidate_ids: matches.map((match) => match.service_id),
+    });
+
+    const lines = matches.map((match, index) => {
+      const service = services.find((item) => item.id === match.service_id)!;
+      return `${index + 1}. *${service.name}* — TSh ${Number(service.price_tzs).toLocaleString("en-US")} (dakika ${service.duration_minutes})`;
+    });
+    const best = matches[0];
+    const intro = best.confidence >= 0.8
+      ? `Nimechambua picha yako 😊\\n\\nInaonekana inafanana zaidi na *${services.find((item) => item.id === best.service_id)?.name}*.`
+      : "Nimechambua picha yako 😊. Sijapata uhakika wa asilimia 100, lakini hizi ndizo huduma zinazofanana zaidi:";
+    const description = analysis.description ? `\\n\\nNimeona: ${analysis.description}` : "";
+    await sendWhatsApp(phone, `${intro}${description}\\n\\nHuduma zinazofanana:\\n${lines.join("\\n")}\\n\\nTuma namba ya huduma unayotaka kuendelea nayo. Tuma *0* kuanza upya.`);
+  } catch (error) {
+    console.error("WhatsApp hairstyle image analysis error:", error);
+    await sendWhatsApp(phone, "Samahani, kwa sasa imeshindikana kuchambua picha yako. Tafadhali jaribu tena baada ya muda mfupi au tuma jina la hairstyle unayotaka.");
+  }
+}
+
 async function handleMessage(phone: string, text: string) {
   const input = text.trim();
   const lower = input.toLowerCase();
@@ -145,6 +192,32 @@ async function handleMessage(phone: string, text: string) {
     const services = await listServices();
     await sendWhatsApp(phone, serviceMenu(services));
     await saveSession(phone, { step: "choose_service" });
+    return;
+  }
+
+  if (session.step === "choose_image_service") {
+    const services = await listServices();
+    const candidateIds = session.image_candidate_ids ?? [];
+    const index = Number(input) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= candidateIds.length) {
+      await sendWhatsApp(phone, "Tafadhali tuma namba ya huduma iliyoonyeshwa kwenye majibu ya picha, au tuma 0 kuanza upya.");
+      return;
+    }
+    const selected = services.find((service) => service.id === candidateIds[index]);
+    if (!selected) {
+      await clearSession(phone);
+      await sendWhatsApp(phone, "Huduma hiyo haipatikani tena kwenye orodha. Tuma HABARI kuanza upya.");
+      return;
+    }
+    session = {
+      step: "date",
+      service_id: selected.id,
+      service_name: selected.name,
+      price_tzs: Number(selected.price_tzs),
+      duration_minutes: Number(selected.duration_minutes),
+    };
+    await saveSession(phone, session);
+    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\\nMuda: dakika ${selected.duration_minutes}.\\n\\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-20).`);
     return;
   }
 
@@ -301,12 +374,16 @@ export async function POST(request: Request) {
       for (const change of entry.changes ?? []) {
         if (change.field !== "messages") continue;
         for (const message of change.value?.messages ?? []) {
-          if (!message.id || !message.from || message.type !== "text") continue;
+          if (!message.id || !message.from || !["text", "image"].includes(message.type)) continue;
           const db = supabaseAdmin();
           const { error: claimError } = await db.from("whatsapp_processed_messages").insert({ message_id: message.id });
           if (claimError?.code === "23505") continue;
           if (claimError) throw claimError;
-          await handleMessage(String(message.from), String(message.text?.body ?? ""));
+          if (message.type === "image") {
+            await handleImage(String(message.from), message);
+          } else {
+            await handleMessage(String(message.from), String(message.text?.body ?? ""));
+          }
         }
       }
     }
