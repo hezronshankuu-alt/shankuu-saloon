@@ -119,12 +119,12 @@ function isValidDate(value: string) {
   return d.getUTCFullYear() === year
     && d.getUTCMonth() === month - 1
     && d.getUTCDate() === day
-    && value >= "2026-12-23";
+    && value >= "2026-12-24";
 }
 
 function isValidTime(value: string) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) return false;
-  return true;
+  return value >= "07:00" && value < "18:00";
 }
 
 async function handleImage(phone: string, message: any) {
@@ -257,7 +257,7 @@ async function handleMessage(phone: string, text: string) {
       duration_minutes: Number(selected.duration_minutes),
     };
     await saveSession(phone, session);
-    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\nMuda: dakika ${selected.duration_minutes}.\n\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-23).`);
+    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\nMuda: dakika ${selected.duration_minutes}.\n\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-24).`);
     return;
   }
 
@@ -277,19 +277,19 @@ async function handleMessage(phone: string, text: string) {
       duration_minutes: Number(selected.duration_minutes),
     };
     await saveSession(phone, session);
-    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\nMuda: dakika ${selected.duration_minutes}.\n\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-23).`);
+    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\nMuda: dakika ${selected.duration_minutes}.\n\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-24).`);
     return;
   }
 
   if (session.step === "date") {
     if (!isValidDate(input)) {
-      await sendWhatsApp(phone, "Booking zitaanza tarehe 23 Desemba 2026. Tafadhali chagua tarehe 2026-12-23 au kuendelea.");
+      await sendWhatsApp(phone, "Booking zitaanza tarehe 23 Desemba 2026. Tafadhali chagua tarehe 2026-12-24 au kuendelea.");
       return;
     }
     session.date = input;
     session.step = "time";
     await saveSession(phone, session);
-    await sendWhatsApp(phone, "Saa gani ungependa? Tuma HH:MM kwa saa za Tanzania, mfano 10:30. Tunapokea booking saa 24 kila siku (00:00–23:59).");
+    await sendWhatsApp(phone, "Saa gani ungependa? Tuma HH:MM kwa saa za Tanzania, mfano 10:30. Booking zinaanza saa 1:00 asubuhi (07:00); muda wa mwisho wa kuanza ni 17:30.");
     return;
   }
 
