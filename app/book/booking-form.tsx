@@ -154,6 +154,14 @@ export default function BookingForm({
         throw new Error(data.error || "Could not submit your request.");
       }
 
+      const savedReference = data.booking_reference || data.request_reference;
+      if (savedReference) {
+        localStorage.setItem("shankuu_customer_access", JSON.stringify({
+          firstName: name.trim().split(/\\s+/)[0] || "",
+          lastName: name.trim().split(/\\s+/).slice(1).join(" "),
+          reference: savedReference,
+        }));
+      }
       setResult(data);
     } catch (err) {
       setError(
@@ -343,7 +351,7 @@ export default function BookingForm({
         >
           <strong>BOOKING NOTICE</strong>
           <p style={{ margin: "6px 0 0", fontWeight: 600 }}>
-            Bookings start on 23 December 2026. You can select 23 December or any later date.
+            Bookings start on 24 December 2026. You can select 24 December or any later date.
           </p>
           <p style={{ margin: "6px 0 0" }}>
             All listed prices include braiding hair extensions (rasta).
