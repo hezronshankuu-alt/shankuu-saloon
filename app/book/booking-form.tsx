@@ -341,7 +341,10 @@ export default function BookingForm({
             color: "#4a3820",
           }}
         >
-          <strong>PLEASE NOTE</strong>
+          <strong>BOOKING NOTICE</strong>
+          <p style={{ margin: "6px 0 0", fontWeight: 600 }}>
+            Bookings start on 23 December 2026. You can select 23 December or any later date.
+          </p>
           <p style={{ margin: "6px 0 0" }}>
             All listed prices include braiding hair extensions (rasta).
             Hair washing is available for an additional TZS 5,000.
