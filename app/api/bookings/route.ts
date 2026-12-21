@@ -25,6 +25,13 @@ export async function POST(request: Request) {
     notes,
   } = body ?? {};
 
+  if (typeof appointment_date === "string" && appointment_date < "2026-12-23") {
+    return NextResponse.json(
+      { error: "Bookings start on 23 December 2026. Please choose 23 December or a later date." },
+      { status: 400 }
+    );
+  }
+
   if (
     typeof appointment_date !== "string" ||
     typeof start_time !== "string" ||
