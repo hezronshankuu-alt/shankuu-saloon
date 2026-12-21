@@ -105,7 +105,7 @@ async function listServices(): Promise<Service[]> {
 
 function serviceMenu(services: Service[]) {
   const rows = services.map((s, i) => `${i + 1}. ${s.name} — TSh ${Number(s.price_tzs).toLocaleString("en-US")}`).join("\n");
-  return `Karibu SHANKUU SALON! 💇🏽‍♀️\n\nChagua huduma kwa kutuma namba yake:\n\n${rows}\n\nTuma *0* kuanza upya.\nTunapokea booking saa 24 kila siku.`;
+  return `Karibu SHANKUU SALON! 💇🏽‍♀️\n\n*Taarifa muhimu: Booking zinaanza tarehe 23 Desemba 2026.*\nTutapokea nafasi za tarehe hiyo na kuendelea.\n\nChagua huduma kwa kutuma namba yake:\n\n${rows}\n\nTuma *0* kuanza upya.`;
 }
 
 async function sendHumanHandoffOffer(phone: string) {
