@@ -68,7 +68,7 @@ export default function BookingForm({
   const [customName, setCustomName] = useState("");
   const [customDetails, setCustomDetails] = useState("");
   const [date, setDate] = useState("");
-  const [time, setTime] = useState("00:00");
+  const [time, setTime] = useState("07:00");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
@@ -95,7 +95,7 @@ export default function BookingForm({
   const fullPrice = service ? displayPrice(service) : 0;
   const depositDue = 15000;
 
-  const minDate = "2026-12-23";
+  const minDate = "2026-12-24";
 
   const whatsappMessage = [
     "SHANKUU SALON - UTHIBITISHO WA MALIPO",
@@ -454,9 +454,10 @@ export default function BookingForm({
               onChange={(e) => setTime(e.target.value)}
               required
             >
-              {Array.from({ length: 48 }, (_, i) => {
-                const hour = Math.floor(i / 2).toString().padStart(2, "0");
-                const minute = i % 2 === 0 ? "00" : "30";
+              {Array.from({ length: 22 }, (_, i) => {
+                const minutes = 7 * 60 + i * 30;
+                const hour = Math.floor(minutes / 60).toString().padStart(2, "0");
+                const minute = minutes % 60 === 0 ? "00" : "30";
                 return `${hour}:${minute}`;
               }).map((t) => (
                 <option key={t} value={t}>
@@ -517,7 +518,7 @@ export default function BookingForm({
         </button>
 
         <p className="small">
-          Your booking request must be reviewed by the salon. Payment is
+          Bookings begin 24 December 2026 at 7:00 AM. Choose a time from 07:00 to 17:30. Your booking request must be reviewed by the salon. Payment is
           checked separately and is not automatically verified by this website.
         </p>
       </form>
