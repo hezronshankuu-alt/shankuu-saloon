@@ -95,11 +95,7 @@ export default function BookingForm({
   const fullPrice = service ? displayPrice(service) : 0;
   const depositDue = 15000;
 
-  const minDate = new Date(
-    Date.now() - new Date().getTimezoneOffset() * 60000
-  )
-    .toISOString()
-    .slice(0, 10);
+  const minDate = "2026-12-23";
 
   const whatsappMessage = [
     "SHANKUU SALON - UTHIBITISHO WA MALIPO",
