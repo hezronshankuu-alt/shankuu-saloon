@@ -95,7 +95,7 @@ export default function BookingForm({
   const fullPrice = service ? displayPrice(service) : 0;
   const depositDue = 15000;
 
-  const minDate = "2026-12-24";
+  const minDate = "2026-12-27";
 
   const whatsappMessage = [
     "SHANKUU SALON - UTHIBITISHO WA MALIPO",
@@ -351,7 +351,7 @@ export default function BookingForm({
         >
           <strong>BOOKING NOTICE</strong>
           <p style={{ margin: "6px 0 0", fontWeight: 600 }}>
-            Bookings start on 24 December 2026. You can select 24 December or any later date.
+            Bookings start on 27 December 2026. You can select 24 December or any later date.
           </p>
           <p style={{ margin: "6px 0 0" }}>
             All listed prices include braiding hair extensions (rasta).
@@ -526,7 +526,7 @@ export default function BookingForm({
         </button>
 
         <p className="small">
-          Bookings begin 24 December 2026 at 7:00 AM. Choose a time from 07:00 to 17:30. Your booking request must be reviewed by the salon. Payment is
+          Bookings begin 27 December 2026 at 7:00 AM. Choose a time from 07:00 to 17:30. Your booking request must be reviewed by the salon. Payment is
           checked separately and is not automatically verified by this website.
         </p>
       </form>
