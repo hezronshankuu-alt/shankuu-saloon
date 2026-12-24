@@ -105,7 +105,7 @@ async function listServices(): Promise<Service[]> {
 
 function serviceMenu(services: Service[]) {
   const rows = services.map((s, i) => `${i + 1}. ${s.name} — TSh ${Number(s.price_tzs).toLocaleString("en-US")}`).join("\n");
-  return `Karibu SHANKUU SALON! 💇🏽‍♀️\n\n*Taarifa muhimu: Booking zinaanza tarehe 23 Desemba 2026.*\nTutapokea nafasi za tarehe hiyo na kuendelea.\n\nChagua huduma kwa kutuma namba yake:\n\n${rows}\n\nTuma *0* kuanza upya.`;
+  return `Karibu SHANKUU SALON! 💇🏽‍♀️\n\n*Taarifa muhimu: Booking zinaanza tarehe 27 Desemba 2026.*\nTutapokea nafasi za tarehe hiyo na kuendelea.\n\nChagua huduma kwa kutuma namba yake:\n\n${rows}\n\nTuma *0* kuanza upya.`;
 }
 
 async function sendHumanHandoffOffer(phone: string) {
@@ -119,7 +119,7 @@ function isValidDate(value: string) {
   return d.getUTCFullYear() === year
     && d.getUTCMonth() === month - 1
     && d.getUTCDate() === day
-    && value >= "2026-12-24";
+    && value >= "2026-12-27";
 }
 
 function isValidTime(value: string) {
@@ -257,7 +257,7 @@ async function handleMessage(phone: string, text: string) {
       duration_minutes: Number(selected.duration_minutes),
     };
     await saveSession(phone, session);
-    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\nMuda: dakika ${selected.duration_minutes}.\n\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-24).`);
+    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\nMuda: dakika ${selected.duration_minutes}.\n\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-27).`);
     return;
   }
 
@@ -277,13 +277,13 @@ async function handleMessage(phone: string, text: string) {
       duration_minutes: Number(selected.duration_minutes),
     };
     await saveSession(phone, session);
-    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\nMuda: dakika ${selected.duration_minutes}.\n\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-24).`);
+    await sendWhatsApp(phone, `Umechagua: *${selected.name}*\nBei: TSh ${Number(selected.price_tzs).toLocaleString("en-US")}\nMuda: dakika ${selected.duration_minutes}.\n\nTuma tarehe unayotaka kwa mfumo huu: YYYY-MM-DD (mfano 2026-12-27).`);
     return;
   }
 
   if (session.step === "date") {
     if (!isValidDate(input)) {
-      await sendWhatsApp(phone, "Booking zitaanza tarehe 23 Desemba 2026. Tafadhali chagua tarehe 2026-12-24 au kuendelea.");
+      await sendWhatsApp(phone, "Booking zitaanza tarehe 27 Desemba 2026. Tafadhali chagua tarehe 2026-12-27 au kuendelea.");
       return;
     }
     session.date = input;
