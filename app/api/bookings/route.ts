@@ -25,9 +25,9 @@ export async function POST(request: Request) {
     notes,
   } = body ?? {};
 
-  if (typeof appointment_date === "string" && appointment_date < "2026-12-24") {
+  if (typeof appointment_date === "string" && appointment_date < "2026-12-27") {
     return NextResponse.json(
-      { error: "Bookings start on 23 December 2026. Please choose 23 December or a later date." },
+      { error: "Bookings start on 27 December 2026. Please choose 23 December or a later date." },
       { status: 400 }
     );
   }
